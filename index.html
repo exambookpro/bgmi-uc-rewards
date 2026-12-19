@@ -10,69 +10,57 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="BGMI UC Rewards home">
-      <span class="brand-mark">UC</span>
-      <span>BGMI <strong>UC REWARDS</strong></span>
-    </a>
+    <a class="brand" href="./" aria-label="BGMI UC Rewards home"><span class="brand-mark">UC</span><span>BGMI <strong>UC REWARDS</strong></span></a>
     <span class="secure-label"><span class="dot"></span> Secure reward tracker</span>
   </header>
-
   <main class="shell">
     <section class="hero">
       <p class="eyebrow">DAILY REWARD PROGRAM</p>
       <h1>Play. Complete.<br><span>Get rewarded.</span></h1>
       <p class="hero-copy">Complete 3 eligible offers verified by our partner to unlock a daily 60 UC reward claim.</p>
-      <div class="notice" role="status">
-        <strong>Launch status</strong>
-        <span>Reward inventory and offer-partner verification are being configured. No reward is available until these are live.</span>
-      </div>
+      <div class="notice" role="status"><strong>Launch status</strong><span>Offer-partner verification and legitimate reward inventory are still being configured. Rewards are not yet available.</span></div>
+    </section>
+
+    <section class="panel auth-panel" aria-labelledby="auth-title">
+      <div class="section-heading"><div><p class="eyebrow">SECURE ACCOUNT</p><h2 id="auth-title">Sign in to continue</h2></div><span class="date-chip" id="auth-status">Not signed in</span></div>
+      <p class="muted">Enter your email and we’ll send you a secure sign-in link. Your progress is tied to your account.</p>
+      <form id="login-form" class="login-form">
+        <label for="email-input">Email address</label>
+        <div class="login-row"><input id="email-input" type="email" autocomplete="email" placeholder="you@example.com" required><button class="button" id="login-button" type="submit">Send sign-in link</button></div>
+      </form>
+      <p class="feedback" id="auth-message" role="status">Sign in is required to view your verified progress.</p>
+      <button class="button button-secondary hidden" id="signout-button" type="button">Sign out</button>
     </section>
 
     <section class="panel progress-panel" aria-labelledby="progress-title">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">YOUR ACCOUNT</p>
-          <h2 id="progress-title">Today's progress</h2>
-        </div>
-        <span class="date-chip" id="today-date">India time</span>
-      </div>
-      <div class="progress-number"><strong id="progress-count">—</strong><span> / 3 verified offers</span></div>
+      <div class="section-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h2 id="progress-title">Today's progress</h2></div><span class="date-chip" id="today-date">India time</span></div>
+      <div class="progress-number"><strong id="progress-count">0</strong><span> / 3 verified offers</span></div>
       <div class="progress-track" aria-label="Offer progress"><span id="progress-bar"></span></div>
-      <p class="muted" id="progress-message">Connect the app to check your verified progress.</p>
+      <p class="muted" id="progress-message">Sign in to check your verified progress.</p>
       <div class="offer-slots">
         <div class="slot" id="slot-1"><span>01</span><strong>Offer one</strong><small>Not verified</small></div>
         <div class="slot" id="slot-2"><span>02</span><strong>Offer two</strong><small>Not verified</small></div>
         <div class="slot" id="slot-3"><span>03</span><strong>Offer three</strong><small>Not verified</small></div>
       </div>
-      <button class="button button-secondary" id="refresh-button" type="button">Refresh progress</button>
+      <button class="button button-secondary" id="refresh-button" type="button" disabled>Refresh progress</button>
     </section>
 
     <section class="panel reward-panel" aria-labelledby="reward-title">
       <div class="reward-icon" aria-hidden="true">✦</div>
-      <div class="reward-copy">
-        <p class="eyebrow">DAILY REWARD</p>
-        <h2 id="reward-title">60 UC</h2>
-        <p class="muted">One claim per user per India calendar day, after 3 distinct verified offers.</p>
-      </div>
+      <div class="reward-copy"><p class="eyebrow">DAILY REWARD</p><h2 id="reward-title">60 UC</h2><p class="muted">One claim per user per India calendar day, after 3 distinct verified offers.</p></div>
       <button class="button" id="claim-button" type="button" disabled>Claim 60 UC</button>
-      <p class="feedback" id="claim-message" role="status">Reward claiming will be enabled after backend and inventory setup.</p>
+      <p class="feedback" id="claim-message" role="status">Sign in and complete 3 verified offers to become eligible.</p>
     </section>
 
-    <section class="panel how-panel">
-      <p class="eyebrow">HOW IT WORKS</p>
-      <h2>Three simple steps</h2>
-      <div class="steps">
-        <div><span>1</span><strong>Sign in</strong><p>Connect with the supported account system.</p></div>
-        <div><span>2</span><strong>Complete offers</strong><p>Finish eligible offers and wait for partner verification.</p></div>
-        <div><span>3</span><strong>Claim reward</strong><p>When all checks pass, claim an available 60 UC code.</p></div>
-      </div>
-    </section>
-
+    <section class="panel how-panel"><p class="eyebrow">HOW IT WORKS</p><h2>Three simple steps</h2><div class="steps">
+      <div><span>1</span><strong>Sign in</strong><p>Use your email to access your account.</p></div>
+      <div><span>2</span><strong>Complete offers</strong><p>Finish eligible offers and wait for partner verification.</p></div>
+      <div><span>3</span><strong>Claim reward</strong><p>When all checks pass, claim an available 60 UC code.</p></div>
+    </div></section>
     <p class="disclaimer">This is an independent rewards project and is not affiliated with or endorsed by KRAFTON or PUBG Mobile. BGMI, PUBG and related marks belong to their respective owners. Rewards are subject to eligibility, verification and available legitimate inventory.</p>
   </main>
-
   <footer><span>© <span id="year"></span> BGMI UC Rewards</span><span>Built with secure server-side verification</span></footer>
   <script src="assets/config.js"></script>
-  <script src="assets/app.js"></script>
+  <script type="module" src="assets/app.js"></script>
 </body>
 </html>
