@@ -1,53 +1,130 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.90.1";
+
 (() => {
   const $ = (id) => document.getElementById(id);
   const config = window.BGMI_REWARDS_CONFIG || {};
-  const today = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }).format(new Date());
-  $("today-date").textContent = today;
+  const supabase = config.supabaseUrl && config.supabasePublishableKey
+    ? createClient(config.supabaseUrl, config.supabasePublishableKey)
+    : null;
+  let currentSession = null;
+
+  $("today-date").textContent = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeZone: "Asia/Kolkata" }).format(new Date());
   $("year").textContent = String(new Date().getFullYear());
 
-  function setMessage(id, message) { $(id).textContent = message; }
-
-  function setProgress(count, keys = []) {
-    const safeCount = Math.max(0, Math.min(3, Number(count) || 0));
-    $("progress-count").textContent = String(safeCount);
-    $("progress-bar").style.width = (safeCount / 3 * 100) + "%";
+  function message(id, value) { $(id).textContent = value; }
+  function setProgress(count, claimed) {
+    const n = Math.max(0, Math.min(3, Number(count) || 0));
+    $("progress-count").textContent = String(n);
+    $("progress-bar").style.width = (n / 3 * 100) + "%";
     for (let i = 1; i <= 3; i++) {
       const slot = $("slot-" + i);
-      const done = i <= safeCount;
+      const done = i <= n;
       slot.classList.toggle("done", done);
       slot.querySelector("small").textContent = done ? "Verified by server" : "Not verified";
     }
-    $("claim-button").disabled = true; // Enabled only after authenticated backend integration is complete.
-    if (safeCount === 3) setMessage("progress-message", "All three offers are verified. Secure claim integration is still being finalized.");
+    $("claim-button").disabled = !currentSession || n < 3 || Boolean(claimed);
+    if (claimed) message("claim-message", "Today's reward has already been claimed on this account.");
+    else if (n === 3) message("claim-message", "All 3 offers are verified. Check availability and claim your reward.");
+    else message("claim-message", "Complete 3 server-verified offers to unlock the daily claim.");
   }
 
-  async function requestProgress() {
-    if (!config.supabaseUrl || !config.supabaseAnonKey) {
-      setProgress(0);
-      setMessage("progress-message", "Backend connection is not configured yet. Sign-in and secure progress integration are required.");
+  async function refreshProgress() {
+    if (!currentSession || !supabase) {
+      setProgress(0, false);
+      message("progress-message", "Sign in to check your verified progress.");
       return;
     }
-    setMessage("progress-message", "Checking secure progress…");
+    $("refresh-button").disabled = true;
+    message("progress-message", "Checking verified progress…");
     try {
-      // This endpoint must validate the user's Supabase access token and derive the user ID server-side.
-      const response = await fetch(config.supabaseUrl.replace(/\/$/, "") + "/functions/v1/" + config.functions.progress, {
-        headers: { apikey: config.supabaseAnonKey, Authorization: "Bearer " + config.supabaseAnonKey }
+      const { data, error } = await supabase.functions.invoke(config.functions.progress, {
+        headers: { Authorization: "Bearer " + currentSession.access_token }
       });
-      if (!response.ok) throw new Error("Progress endpoint returned " + response.status);
-      const data = await response.json();
-      const count = Number(data.verified_count ?? data.progress ?? 0);
-      setProgress(count);
-      setMessage("progress-message", "Progress response received. Sign-in integration must be completed before user claims can be enabled.");
+      if (error) throw error;
+      const completed = Number(data.completed || 0);
+      setProgress(completed, data.claimed);
+      message("progress-message", completed + " of 3 distinct offers verified for " + data.date + " (India time).");
     } catch (error) {
-      setProgress(0);
-      setMessage("progress-message", "Could not verify progress. Please try again later.");
-      console.error("Progress check failed:", error);
+      setProgress(0, false);
+      message("progress-message", error.message || "Could not verify progress. Please try again.");
+    } finally {
+      $("refresh-button").disabled = !currentSession;
     }
   }
 
-  $("refresh-button").addEventListener("click", requestProgress);
-  $("claim-button").addEventListener("click", () => {
-    setMessage("claim-message", "Claims are disabled until authenticated user verification, partner callbacks and real code inventory are ready.");
+  async function applySession(session) {
+    currentSession = session;
+    const signedIn = Boolean(session);
+    $("auth-status").textContent = signedIn ? "Signed in" : "Not signed in";
+    $("auth-title").textContent = signedIn ? "Your account" : "Sign in to continue";
+    $("login-form").classList.toggle("hidden", signedIn);
+    $("signout-button").classList.toggle("hidden", !signedIn);
+    $("refresh-button").disabled = !signedIn;
+    if (signedIn) {
+      message("auth-message", "Signed in as " + (session.user.email || "your account") + ".");
+      await refreshProgress();
+    } else {
+      message("auth-message", "Sign in is required to view your verified progress.");
+      setProgress(0, false);
+      message("progress-message", "Sign in to check your verified progress.");
+    }
+  }
+
+  $("login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!supabase) return message("auth-message", "Supabase public configuration is missing.");
+    const email = $("email-input").value.trim();
+    $("login-button").disabled = true;
+    message("auth-message", "Sending secure sign-in link…");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.href }
+      });
+      if (error) throw error;
+      message("auth-message", "Sign-in link sent. Open your email on this device and click the link.");
+    } catch (error) {
+      message("auth-message", error.message || "Could not send sign-in link.");
+    } finally {
+      $("login-button").disabled = false;
+    }
   });
-  requestProgress();
+
+  $("signout-button").addEventListener("click", async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) message("auth-message", error.message);
+    else await applySession(null);
+  });
+
+  $("refresh-button").addEventListener("click", refreshProgress);
+  $("claim-button").addEventListener("click", async () => {
+    if (!currentSession || !supabase) return;
+    $("claim-button").disabled = true;
+    message("claim-message", "Checking eligibility and reserving a reward code…");
+    try {
+      const { data, error } = await supabase.functions.invoke(config.functions.claim, {
+        headers: { Authorization: "Bearer " + currentSession.access_token },
+        body: {}
+      });
+      if (error) throw error;
+      const reward = data?.reward;
+      if (!data?.success || !reward?.redeem_code) throw new Error("The server did not return a reward code. Please contact support.");
+      message("claim-message", "Your 60 UC code: " + reward.redeem_code + " — save it securely and redeem it through the official BGMI redemption process.");
+      await refreshProgress();
+    } catch (error) {
+      message("claim-message", error.message || "Reward claim failed. Please try again later.");
+      await refreshProgress();
+    }
+  });
+
+  if (!supabase) {
+    message("auth-message", "Supabase configuration is missing. Please contact the site administrator.");
+    return;
+  }
+  supabase.auth.onAuthStateChange((_event, session) => {
+    // Avoid awaiting Supabase calls inside the auth callback.
+    queueMicrotask(() => applySession(session));
+  });
+  supabase.auth.getSession().then(({ data }) => applySession(data.session));
 })();
